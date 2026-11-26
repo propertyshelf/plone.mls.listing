@@ -642,7 +642,23 @@ class ListingCanonicalURL(ViewletBase):
 
     @memoize
     def render(self):
-        context_state = queryMultiAdapter(
-            (self.context, self.request), name=u'plone_context_state')
-        base_url = context_state.current_base_url()
-        return u'    <link rel="canonical" href="{0}" />'.format(base_url)
+        return u'    <link rel="canonical" href="{0}" />'.format(
+            listing_canonical_url(self.context, self.request, self.view),
+        )
+
+
+def listing_canonical_url(context, request, view):
+    """The canonical URL of a page that shows MLS listings.
+
+    A listing detail page, traversed from the collection page
+    (``/en/recent-listings/rs2600573``), is its own canonical URL: the address
+    as requested. The collection page itself uses Plone's usual canonical
+    object, so when it is its folder's default page the folder is canonical
+    (``/es/bienes-raices``, not ``/es/bienes-raices/listados-recientes``), in
+    line with the page's language links.
+    """
+    context_state = queryMultiAdapter(
+        (context, request), name=u'plone_context_state')
+    if IListingDetails.providedBy(view):
+        return context_state.current_base_url()
+    return context_state.canonical_object_url()

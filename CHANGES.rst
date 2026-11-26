@@ -4,7 +4,11 @@ Changelog
 1.27 (unreleased)
 -----------------
 
-- Nothing changed yet.
+- Canonical URL of listing collection, listing search and recent listings pages: a listing
+  detail page is still its own canonical URL, but the collection page itself now uses Plone's
+  canonical object. When it is its folder's default page, opening it at its own address
+  (``/es/bienes-raices/listados-recientes``) gives the folder (``/es/bienes-raices``) as
+  canonical, the address its language links use, instead of a second canonical address.
 
 
 1.26 (2026-07-22)
