@@ -13,6 +13,12 @@ Changelog
   ``plone.site_title`` registry record on Plone 5) and fall back to the site's ``title``
   property (Plone 4). On Plone 5 that property is no longer kept up to date and is empty on
   migrated sites, so subjects read ``: <listing title> (<id>)``.
+- Agent contact portlet: add a honeypot anti-spam field (``homepage``), the same as the MLS
+  contact form. The portlet templates hide it with CSS; a submission that fills it in gets
+  the normal "mail sent" message, but no mail is sent and the attempt is logged. It is always
+  on. The captcha stays available, but the honeypot is meant to replace it: untick "Show
+  Captcha field" on the portlets, which also stops listing pages setting the
+  ``captchasessionid`` cookie that keeps them out of page caches.
 
 
 1.26 (2026-07-22)

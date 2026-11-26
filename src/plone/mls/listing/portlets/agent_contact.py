@@ -212,6 +212,16 @@ class IEmailForm(Interface):
         title=_(u'label_message', default=u'Message'),
     )
 
+    # Honeypot anti-spam field, the same as the MLS contact form. The portlet
+    # templates hide it with CSS, so people never fill it in; spam bots tend to
+    # fill every field they find, and any value here marks the submission as
+    # spam (see EmailForm.handle_send). The name is deliberately generic, so it
+    # looks like a real field to bots.
+    homepage = schema.TextLine(
+        required=False,
+        title=_(u'Homepage'),
+    )
+
     captcha = schema.TextLine(
         required=True,
         title=_(u'Captcha'),
@@ -312,6 +322,16 @@ class EmailForm(form.Form):
         data, errors = self.extractData()
         if errors:
             self.status = self.formErrorsMessage
+            return
+        if data.get('homepage'):
+            # Honeypot filled in: a bot. Show the usual "mail sent" message
+            # without sending anything, so the bot gets no signal to adapt.
+            logger.info(
+                u'Agent contact submission blocked as spam (honeypot field '
+                u'filled) for listing %s.',
+                self.listing_info.get('listing_id'),
+            )
+            self._email_sent = True
             return
         if 'captcha' in data:
             # Verify the user input against the captcha

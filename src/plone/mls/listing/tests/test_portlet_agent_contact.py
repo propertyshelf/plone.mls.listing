@@ -7,8 +7,10 @@ from plone.app.testing import TEST_USER_ID
 from plone.mls.listing.portlets import agent_contact
 from plone.mls.listing.testing import PLONE_MLS_LISTING_INTEGRATION_TESTING
 from plone.portlets import interfaces
+from z3c.form.interfaces import IFormLayer
 from zope.component import getMultiAdapter
 from zope.component import getUtility
+from zope.interface import alsoProvides
 from zope.interface import Invalid
 
 
@@ -217,3 +219,51 @@ class TestSiteTitle(unittest.TestCase):
         title = agent_contact.site_title()
         self.assertEqual(title, u'Bienes Ra\xedces Ecuador')
         self.assertIsInstance(title, type(u''))
+
+
+class TestHoneypot(unittest.TestCase):
+    """The honeypot field on the agent contact form."""
+
+    layer = PLONE_MLS_LISTING_INTEGRATION_TESTING
+
+    def setUp(self):
+        self.portal = self.layer['portal']
+        self.request = self.layer['request']
+        alsoProvides(self.request, IFormLayer)
+        self.sent = []
+
+    def submit(self, **extra):
+        """Post the form once; returns the form."""
+        values = {
+            'form.widgets.name': u'Ana Perez',
+            'form.widgets.sender_from_address': u'ana@example.com',
+            'form.widgets.message': u'Is this house still available?',
+            'form.widgets.homepage': u'',
+            'form.buttons.send': u'Send',
+        }
+        values.update(extra)
+        self.request.form.update(values)
+        self.request['REQUEST_METHOD'] = 'POST'
+        form = agent_contact.EmailForm(
+            self.portal, self.request,
+            info={'listing_id': 'rs2600573', 'listing_title': u'House'},
+            data=agent_contact.Assignment(captcha_visible=False),
+        )
+        form.send_email = lambda data: self.sent.append(data)
+        form.update()
+        return form
+
+    def test_field_is_on_the_form(self):
+        form = self.submit(**{'form.buttons.send': None})
+        self.assertIn('homepage', form.widgets)
+
+    def test_people_leave_it_empty_and_the_mail_is_sent(self):
+        form = self.submit()
+        self.assertEqual(len(self.sent), 1)
+        self.assertTrue(form.already_sent)
+
+    def test_filled_in_honeypot_sends_nothing_but_looks_sent(self):
+        form = self.submit(**{'form.widgets.homepage': u'http://spam.example'})
+        self.assertEqual(self.sent, [])
+        # The bot sees the same "mail sent" result as a person.
+        self.assertTrue(form.already_sent)

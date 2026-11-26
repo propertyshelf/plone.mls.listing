@@ -6,6 +6,14 @@
       lang="en"
       i18n:domain="plone.mls.listing"
       tal:omit-tag="">
+  <tal:comment tal:condition="nothing">
+    Hides the anti-spam honeypot field (IEmailForm.homepage in
+    agent_contact.py). People never see it; bots fill it in and are silently
+    rejected. A tal:comment, so this note is not in the page source.
+  </tal:comment>
+  <style type="text/css">
+    .portletAgentContact [id$="form-widgets-homepage"] { display: none !important; }
+  </style>
   <section class="portlet portletAgentContact"
       tal:define="email_enabled view/can_send_email | nothing;">
     <header class="portletHeader">
