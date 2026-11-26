@@ -88,6 +88,25 @@ check_for_url = re.compile(
 logger = logging.getLogger(PRODUCT_NAME)
 
 
+def site_title():
+    """The site title as unicode, as edited in Site Setup.
+
+    Plone 5 keeps it in the registry (``plone.site_title``). The site object's
+    ``title`` property is Plone 4's place for it; on Plone 5 it is no longer
+    updated and is often empty on migrated sites, which turned inquiry email
+    subjects into ``: <listing title> (<id>)``. It is only the fallback here.
+    """
+    try:
+        title = api.portal.get_registry_record('plone.site_title')
+    except api.exc.InvalidParameterError:
+        title = None
+    if not title:
+        title = api.portal.get().getProperty('title') or u''
+    if isinstance(title, bytes):
+        title = title.decode('utf-8')
+    return title
+
+
 def validate_accept(value):
     if value is not True:
         return False
@@ -266,10 +285,9 @@ class EmailForm(form.Form):
 
     def updateWidgets(self):
         super(EmailForm, self).updateWidgets()
-        portal = api.portal.get()
         subject = u'{portal_title}: {title} ({lid})'.format(
             lid=self.listing_info['listing_id'],
-            portal_title=portal.getProperty('title').decode('utf-8'),
+            portal_title=site_title(),
             title=self.listing_info['listing_title'],
         )
         self.widgets['subject'].mode = HIDDEN_MODE

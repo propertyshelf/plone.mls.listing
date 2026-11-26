@@ -187,3 +187,33 @@ class TestValidators(unittest.TestCase):
 
         value = '@propertyshelf.com'
         self.assertRaises(Invalid, self._callFUTemail, value)
+
+
+class TestSiteTitle(unittest.TestCase):
+    """The site title used in inquiry email subjects."""
+
+    layer = PLONE_MLS_LISTING_INTEGRATION_TESTING
+
+    def setUp(self):
+        self.portal = self.layer['portal']
+        self.registry = self.portal.portal_registry
+
+    def test_registry_title_wins_over_the_old_property(self):
+        # A migrated Plone 5 site: Site Setup title in the registry, the old
+        # site property empty.
+        self.registry['plone.site_title'] = u'MLS Ecuador Real Estate'
+        self.portal.manage_changeProperties(title='')
+        self.assertEqual(
+            agent_contact.site_title(), u'MLS Ecuador Real Estate',
+        )
+
+    def test_old_property_is_the_fallback(self):
+        self.registry['plone.site_title'] = u''
+        self.portal.manage_changeProperties(title='Costa Rica Real Estate')
+        self.assertEqual(agent_contact.site_title(), u'Costa Rica Real Estate')
+
+    def test_non_ascii_title(self):
+        self.registry['plone.site_title'] = u'Bienes Ra\xedces Ecuador'
+        title = agent_contact.site_title()
+        self.assertEqual(title, u'Bienes Ra\xedces Ecuador')
+        self.assertIsInstance(title, type(u''))

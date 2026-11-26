@@ -9,6 +9,10 @@ Changelog
   canonical object. When it is its folder's default page, opening it at its own address
   (``/es/bienes-raices/listados-recientes``) gives the folder (``/es/bienes-raices``) as
   canonical, the address its language links use, instead of a second canonical address.
+- Agent contact emails: take the site title in the subject from Site Setup (the
+  ``plone.site_title`` registry record on Plone 5) and fall back to the site's ``title``
+  property (Plone 4). On Plone 5 that property is no longer kept up to date and is empty on
+  migrated sites, so subjects read ``: <listing title> (<id>)``.
 
 
 1.26 (2026-07-22)
